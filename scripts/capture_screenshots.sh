@@ -66,10 +66,10 @@ else:
     device=$(xcrun simctl create "FOLIO $format" "$device_type" "$runtime")
     xcrun simctl boot "$device"
     xcrun simctl bootstatus "$device" -b
-    open -a Simulator
+    open -a "$(xcode-select -p)/Applications/Simulator.app"
     xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi \
         --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
-        --batteryState unplugged --batteryLevel 100
+        --batteryLevel 100
     for revision in before after; do
         app="$scratch/$revision/Build/Products/Debug-iphonesimulator/FOLIO.app"
         bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
