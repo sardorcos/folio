@@ -75,7 +75,6 @@ struct FolioRootView: View {
             FolioScannerView(onComplete: { store.importScannedImages($0) },
                              onCancel: { store.scannerCancelled() },
                              onError: { store.scannerFailed($0) })
-                .ignoresSafeArea()
         }
         .alert("Нет доступа к камере", isPresented: $store.showingCameraDenied) {
             Button("Открыть Настройки") {
@@ -163,6 +162,7 @@ struct FolioProcessingOverlay: View {
                     .multilineTextAlignment(.center)
                 Button("Отменить", role: .cancel, action: onCancel)
                     .buttonStyle(.bordered)
+                    .controlSize(.large)
             }
             .padding(28)
             .frame(maxWidth: 300)

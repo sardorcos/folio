@@ -1,6 +1,8 @@
-FOLIO — PDF & Scan beta (interface in Russian).
+FOLIO — PDF & Scan (interface in Russian).
 
 Please test:
+• On a fresh install on iPhone and iPad, follow the home-screen tip and check that dismissing it persists.
+• Try the largest text sizes, Dark Mode, and iPad multitasking. Check that export controls remain reachable.
 • Add files → reorder, rotate, delete pages → Create PDF → Share / Save to Files.
 • Photos to PDF from your library; Scan with the camera.
 • Text recognition: search in "Files" by a word from a scanned page; Document → Text.

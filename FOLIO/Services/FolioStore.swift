@@ -455,6 +455,7 @@ final class FolioStore: ObservableObject {
 
     private func startScanner() {
         guard VNDocumentCameraViewController.isSupported else {
+            replaceDraftOnImport = false
             alertMessage = String(localized: "Сканирование недоступно на этом устройстве. Можно добавить фотографию документа из галереи.")
             return
         }
@@ -464,17 +465,23 @@ final class FolioStore: ObservableObject {
         case .notDetermined:
             Task { [weak self] in
                 let granted = await AVCaptureDevice.requestAccess(for: .video)
-                if granted { self?.showingScanner = true } else { self?.showingCameraDenied = true }
+                if granted {
+                    self?.showingScanner = true
+                } else {
+                    self?.replaceDraftOnImport = false
+                    self?.showingCameraDenied = true
+                }
             }
         default:
+            replaceDraftOnImport = false
             showingCameraDenied = true
         }
     }
 
     func importScannedImages(_ images: [UIImage]) {
         showingScanner = false
-        guard !images.isEmpty else { return }
         let replace = takeReplaceFlag()
+        guard !images.isEmpty else { return }
         runProcessing(String(localized: "Сохраняем скан…")) { [weak self] in
             await self?.performImageImport(images.map { .image($0) }, origin: .scan, replace: replace)
         }

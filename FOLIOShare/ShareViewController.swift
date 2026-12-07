@@ -47,7 +47,7 @@ final class ShareModel: ObservableObject {
             return
         }
         guard let root = FolioInbox.directory else {
-            phase = .failed(String(localized: "Нет доступа к общей папке FOLIO. Проверьте настройку App Group в проекте."))
+            phase = .failed(String(localized: "Не удалось передать файлы в FOLIO. Откройте FOLIO и попробуйте ещё раз."))
             return
         }
         phase = .saving(done: 0, total: items.count)
@@ -67,7 +67,11 @@ final class ShareModel: ObservableObject {
                 let slot = FolioInbox.slot(index, in: batch)
                 do {
                     try await Self.copy(item.provider, type: item.type, index: index, to: slot)
+                    try Task.checkCancellation()
                     saved += 1
+                } catch is CancellationError {
+                    FolioInbox.discard(batch)
+                    return
                 } catch {
                     try? FileManager.default.removeItem(at: slot)
                 }
@@ -113,9 +117,13 @@ final class ShareModel: ObservableObject {
     /// Копирует файл в папку пакета. Если источник отдаёт только данные (без файла), записывает их сам.
     private nonisolated static func copy(_ provider: NSItemProvider, type: UTType, index: Int, to folder: URL) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let baseName = provider.suggestedName ?? (type.conforms(to: .pdf)
+        let fallbackName = type.conforms(to: .pdf)
             ? String(localized: "Документ")
-            : String(localized: "Изображение \(index + 1)"))
+            : String(localized: "Изображение \(index + 1)")
+        let suggestedName = provider.suggestedName.map { ($0 as NSString).lastPathComponent }
+        let baseName = suggestedName.flatMap { name in
+            name.isEmpty || name == "." || name == ".." || name == "/" ? nil : String(name.prefix(100))
+        } ?? fallbackName
         let fileExtension = type.preferredFilenameExtension ?? (type.conforms(to: .pdf) ? "pdf" : "jpg")
         do {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -154,29 +162,36 @@ struct ShareView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                Spacer()
+            ScrollView {
                 content
-                Spacer()
-                if case .saved = model.phase {
-                    Button {
-                        model.finish()
-                    } label: {
-                        Text("Готово").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                } else if case .failed = model.phase {
-                    Button {
-                        model.cancel()
-                    } label: {
-                        Text("Закрыть").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-                }
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+                    .padding(24)
             }
-            .padding(24)
+            .safeAreaInset(edge: .bottom) {
+                VStack {
+                    if case .saved = model.phase {
+                        Button {
+                            model.finish()
+                        } label: {
+                            Text("Готово").frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                    } else if case .failed = model.phase {
+                        Button {
+                            model.cancel()
+                        } label: {
+                            Text("Закрыть").frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                    }
+                }
+                .frame(maxWidth: 520)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 12)
+            }
             .navigationTitle(Text(verbatim: "FOLIO"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

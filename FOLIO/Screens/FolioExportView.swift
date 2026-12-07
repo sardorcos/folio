@@ -4,6 +4,7 @@ struct FolioExportView: View {
     @ObservedObject var store: FolioStore
     @State private var filename = ""
     @FocusState private var nameFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let targets: [Int?] = [nil, 2, 5, 10]
 
@@ -43,7 +44,7 @@ struct FolioExportView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Желаемый размер").font(.headline)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 156 : 88), spacing: 8)], spacing: 8) {
                         ForEach(targets, id: \.self) { size in
                             targetChip(size)
                         }
@@ -55,6 +56,8 @@ struct FolioExportView: View {
                 }
             }
             .padding(18)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(FolioTheme.canvas)
@@ -77,6 +80,8 @@ struct FolioExportView: View {
             .padding(.horizontal, 18)
             .padding(.top, 12)
             .padding(.bottom, 8)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
             .background(.bar)
         }
     }
@@ -108,8 +113,9 @@ struct FolioExportView: View {
                 }
             }
             .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
             .foregroundStyle(isSelected ? .white : FolioTheme.blue)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(isSelected ? FolioTheme.fill : FolioTheme.blueSoft,
