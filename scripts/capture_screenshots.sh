@@ -78,15 +78,15 @@ else:
             xcrun simctl ui "$device" appearance "$appearance"
             xcrun simctl launch "$device" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU
             sleep 5
-            png="$output/$revision-$format-$appearance.png"
-            xcrun simctl io "$device" screenshot "$png"
-            actual=$(sips -g pixelWidth -g pixelHeight "$png" | awk '/pixel(Width|Height)/ {print $2}' | paste -sd ' ' -)
+            screenshot="$output/$revision-$format-$appearance.jpg"
+            xcrun simctl io "$device" screenshot --type=jpeg "$screenshot"
+            actual=$(sips -g pixelWidth -g pixelHeight "$screenshot" | awk '/pixel(Width|Height)/ {print $2}' | paste -sd ' ' -)
             if [[ "$actual" != "$expected" ]]; then
-                echo "$png: $actual, expected $expected" >&2
+                echo "$screenshot: $actual, expected $expected" >&2
                 exit 1
             fi
-            if [[ "$(sips -g hasAlpha "$png" | awk '/hasAlpha/ {print $2}')" == yes ]]; then
-                echo "$png: PNG with alpha channel" >&2
+            if [[ "$(sips -g hasAlpha "$screenshot" | awk '/hasAlpha/ {print $2}')" != no ]]; then
+                echo "$screenshot: expected an image without an alpha channel" >&2
                 exit 1
             fi
             xcrun simctl terminate "$device" "$bundle"
