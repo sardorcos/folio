@@ -44,10 +44,15 @@ for revision in before after; do
     }
 done
 
-for format in iphone ipad; do
+formats=(iphone ipad)
+if [[ -n "${FOLIO_SCREENSHOT_FORMAT:-}" ]]; then
+    formats=("$FOLIO_SCREENSHOT_FORMAT")
+fi
+for format in "${formats[@]}"; do
     case "$format" in
         iphone) model="iPhone 17 Pro Max"; expected="1320 2868" ;;
         ipad) model="iPad Pro 13-inch (M5)"; expected="2064 2752" ;;
+        *) echo "Unsupported screenshot format: $format" >&2; exit 2 ;;
     esac
     device_type=$(xcrun simctl list devicetypes -j | python3 -c '
 import json, sys
@@ -61,6 +66,7 @@ else:
     device=$(xcrun simctl create "FOLIO $format" "$device_type" "$runtime")
     xcrun simctl boot "$device"
     xcrun simctl bootstatus "$device" -b
+    open -a Simulator
     xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi \
         --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
         --batteryState unplugged --batteryLevel 100

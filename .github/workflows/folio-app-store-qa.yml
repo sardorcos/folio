@@ -9,9 +9,13 @@ permissions:
   contents: read
 
 jobs:
-  simulator:
-    runs-on: macos-26
-    timeout-minutes: 45
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [iphone, ipad]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -24,18 +28,31 @@ jobs:
           xcodebuild -showsdks
           git worktree add --detach "$RUNNER_TEMP/folio-before" 9247fb951f5b466b323ba34db4f8e2abae83ce1f
       - name: Capture real Simulator screenshots
-        run: bash scripts/capture_screenshots.sh "$RUNNER_TEMP/folio-before" "$GITHUB_WORKSPACE" build/screenshots
+        env:
+          FOLIO_SCREENSHOT_FORMAT: ${{ matrix.format }}
+        run: |
+          set -o pipefail
+          mkdir -p build/screenshots
+          bash -x scripts/capture_screenshots.sh "$RUNNER_TEMP/folio-before" "$GITHUB_WORKSPACE" build/screenshots \
+            2>&1 | tee build/screenshots/capture.log
       - name: Upload comparison and build logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: folio-screenshots-before-after
+          name: folio-screenshots-${{ matrix.format }}
           path: build/screenshots/
           if-no-files-found: ignore
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Validate repository and run iOS tests
-        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
+          sudo xcode-select --switch /Applications/Xcode_26.2.app
           python3 scripts/release_check.py
           mkdir -p build/ios/test
           xcodebuild build -project FOLIO.xcodeproj -scheme FOLIO -configuration Release \
