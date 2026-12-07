@@ -41,7 +41,7 @@ jobs:
           xcodebuild build -project FOLIO.xcodeproj -scheme FOLIO -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO | tee build/ios/test/device-build.log
           xcodebuild test -project FOLIO.xcodeproj -scheme FOLIO \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest' \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.2' \
             -parallel-testing-enabled NO -resultBundlePath build/ios/test/FOLIOTests.xcresult \
             CODE_SIGNING_ALLOWED=NO | tee build/ios/test/simulator-test.log
       - name: Upload test evidence

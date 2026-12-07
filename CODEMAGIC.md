@@ -57,7 +57,7 @@ Codemagic → приложение **folio** → **Start new build** → вет�
 | Подпись | Сертификат `R6X78X2AJN` отозван | Сгенерировать новый ключ, обновить `shared_signing` во всех приложениях — сертификат создастся заново |
 | Unit-тесты | Ошибка компиляции или упавший тест | Открыть лог шага; ошибки компиляции нужно исправить в коде |
 | Загрузка | «No suitable application records» | Проверить, что карточка «FOLIO — PDF & Scan» создана с Bundle ID `com.neverlandplayworks.folio` |
-| Загрузка | «The bundle version must be higher» | Указать `APP_STORE_APPLE_ID` в `codemagic.yaml` или запустить сборку ещё раз |
+| Загрузка | «The bundle version must be higher» | Дождаться обработки предыдущей загрузки и повторить workflow. Если номер всё ещё занят, поднять минимальный номер в проекте |
 
 ## Что увидят тестировщики
 

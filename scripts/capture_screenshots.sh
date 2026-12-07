@@ -21,14 +21,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
+sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)
 runtime=$(xcrun simctl list runtimes -j | python3 -c '
 import json, sys
-runtimes = [r for r in json.load(sys.stdin)["runtimes"]
-            if r["isAvailable"] and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
-if not runtimes:
-    sys.exit("No iOS Simulator runtime installed")
-print(max(runtimes, key=lambda r: tuple(map(int, r["version"].split("."))))["identifier"])
-')
+for runtime in json.load(sys.stdin)["runtimes"]:
+    if (runtime["isAvailable"] and runtime["version"] == sys.argv[1]
+            and runtime["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")):
+        print(runtime["identifier"])
+        break
+else:
+    sys.exit(f"Missing iOS Simulator runtime for SDK {sys.argv[1]}")
+' "$sdk_version")
 for revision in before after; do
     checkout=$before
     if [[ "$revision" == after ]]; then checkout=$after; fi
@@ -74,6 +77,10 @@ else:
             actual=$(sips -g pixelWidth -g pixelHeight "$png" | awk '/pixel(Width|Height)/ {print $2}' | paste -sd ' ' -)
             if [[ "$actual" != "$expected" ]]; then
                 echo "$png: $actual, expected $expected" >&2
+                exit 1
+            fi
+            if [[ "$(sips -g hasAlpha "$png" | awk '/hasAlpha/ {print $2}')" == yes ]]; then
+                echo "$png: PNG with alpha channel" >&2
                 exit 1
             fi
             xcrun simctl terminate "$device" "$bundle"
