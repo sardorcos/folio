@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: [iphone, ipad]
+        format: [iphone, ipad, iphone-medium]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,6 +30,7 @@ jobs:
       - name: Capture real Simulator screenshots
         env:
           FOLIO_SCREENSHOT_FORMAT: ${{ matrix.format }}
+          FOLIO_SCREENSHOT_CURRENT_ONLY: ${{ matrix.format == 'iphone-medium' && '1' || '0' }}
         run: |
           set -o pipefail
           mkdir -p build/screenshots

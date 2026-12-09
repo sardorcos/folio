@@ -28,7 +28,7 @@ definitions:
       test_report: build/ios/test/results.xml
 
 workflows:
-  # Проверка без подписи и ключей Apple: компиляция всех targets и unit-тесты. Запускается на любой ветке.
+  # Проверка без подписи и ключей Apple: компиляция всех targets и unit-тесты. Для ветки codex/folio-app-store используется GitHub Actions.
   ios-ci:
     name: FOLIO — сборка и тесты
     instance_type: mac_mini_m2
@@ -45,6 +45,9 @@ workflows:
       branch_patterns:
         - pattern: "*"
           include: true
+        - pattern: codex/folio-app-store
+          include: false
+          source: true
       cancel_previous_builds: true
     scripts:
       - name: Проверка структуры проекта

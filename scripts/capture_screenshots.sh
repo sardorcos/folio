@@ -32,7 +32,11 @@ for runtime in json.load(sys.stdin)["runtimes"]:
 else:
     sys.exit(f"Missing iOS Simulator runtime for SDK {sys.argv[1]}")
 ' "$sdk_version")
-for revision in before after; do
+revisions=(before after)
+if [[ "${FOLIO_SCREENSHOT_CURRENT_ONLY:-0}" == 1 ]]; then
+    revisions=(after)
+fi
+for revision in "${revisions[@]}"; do
     checkout=$before
     if [[ "$revision" == after ]]; then checkout=$after; fi
     git -C "$checkout" rev-parse HEAD > "$output/$revision.commit"
@@ -51,6 +55,7 @@ fi
 for format in "${formats[@]}"; do
     case "$format" in
         iphone) model="iPhone 17 Pro Max"; expected="1320 2868" ;;
+        iphone-medium) model="iPhone 17 Pro"; expected="1206 2622" ;;
         ipad) model="iPad Pro 13-inch (M5)"; expected="2064 2752" ;;
         *) echo "Unsupported screenshot format: $format" >&2; exit 2 ;;
     esac
@@ -70,7 +75,7 @@ else:
     xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi \
         --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
         --batteryLevel 100
-    for revision in before after; do
+    for revision in "${revisions[@]}"; do
         app="$scratch/$revision/Build/Products/Debug-iphonesimulator/FOLIO.app"
         bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
         xcrun simctl install "$device" "$app"
