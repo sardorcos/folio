@@ -104,16 +104,20 @@ workflows:
           grep -n "PRODUCT_BUNDLE_IDENTIFIER" "$PBX"
 
           MIN_BUILD=$(awk '/CURRENT_PROJECT_VERSION = [0-9]+;/ {gsub(/;/, "", $3); print $3; exit}' "$PBX")
+          VERSION=$(awk '/MARKETING_VERSION = [0-9]+\.[0-9]+\.[0-9]+;/ {gsub(/;/, "", $3); print $3; exit}' "$PBX")
           : "${MIN_BUILD:?Номер сборки проекта не найден}"
+          : "${VERSION:?Версия приложения не найдена}"
           : "${APP_STORE_APPLE_ID:?Приложение App Store Connect не найдено}"
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID")
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" \
+            --platform IOS --pre-release-version "$VERSION")
+          LATEST=${LATEST:-0}
           if [[ ! "$LATEST" =~ ^[0-9]+$ ]]; then
             echo "App Store Connect не вернул целочисленный номер сборки." >&2
             exit 1
           fi
           NEW_BUILD=$((10#$LATEST + 1))
           if (( NEW_BUILD < MIN_BUILD )); then NEW_BUILD=$MIN_BUILD; fi
-          echo "Номер сборки: $NEW_BUILD"
+          echo "Версия и номер сборки: $VERSION ($NEW_BUILD)"
           perl -pi -e "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $NEW_BUILD;/g" "$PBX"
 
 
