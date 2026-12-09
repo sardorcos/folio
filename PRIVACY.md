@@ -1,6 +1,6 @@
 # FOLIO — PDF & Scan: Privacy Policy / Политика конфиденциальности
 
-_Last updated / Обновлено: November 21, 2026 / 21 ноября 2026_
+_Last updated / Обновлено: December 7, 2026 / 7 декабря 2026_
 
 ## English
 
@@ -9,7 +9,7 @@ FOLIO — PDF & Scan ("FOLIO") is designed to work entirely on your device.
 **We do not collect any data.** FOLIO has no accounts, no analytics, no advertising, and no tracking. The app does not send your documents, photos, scans, recognized text, or any other information to us or to third parties.
 
 **What stays on your device**
-- Files you add (PDFs, images, camera scans) are copied into the app's private storage on your iPhone. Your originals in Files and Photos are never modified.
+- Files you add (PDFs, images, camera scans) are copied into the app's private storage on your iPhone or iPad. Your originals in Files and Photos are never modified.
 - Text recognition (OCR) runs on-device using Apple's Vision framework. The recognized text is stored on your device only to make your documents searchable.
 - Files you share to FOLIO via the Share extension are placed in a private folder shared only between the FOLIO app and its extension on your device.
 - Your device backups (iCloud or computer) may include FOLIO's data, according to your device's backup settings.
@@ -36,7 +36,7 @@ FOLIO — PDF & Scan («FOLIO») работает полностью на ваш
 **Мы не собираем никаких данных.** В FOLIO нет аккаунтов, аналитики, рекламы и отслеживания. Приложение не отправляет ваши документы, фото, сканы, распознанный текст или любую другую информацию нам или третьим лицам.
 
 **Что хранится на устройстве**
-- Добавленные файлы (PDF, изображения, сканы с камеры) копируются в закрытое хранилище приложения на iPhone. Оригиналы в «Файлах» и «Фото» не изменяются.
+- Добавленные файлы (PDF, изображения, сканы с камеры) копируются в закрытое хранилище приложения на iPhone или iPad. Оригиналы в «Файлах» и «Фото» не изменяются.
 - Распознавание текста (OCR) выполняется на устройстве с помощью Apple Vision. Распознанный текст хранится только на устройстве, чтобы по документам можно было искать.
 - Файлы, переданные в FOLIO через «Поделиться», помещаются в закрытую папку, доступную только приложению FOLIO и его расширению на вашем устройстве.
 - Резервные копии устройства (iCloud или компьютер) могут содержать данные FOLIO — в соответствии с настройками резервного копирования.

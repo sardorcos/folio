@@ -1,10 +1,10 @@
-# FOLIO 0.6.0
+# FOLIO 1.0.0
 
 В App Store: **FOLIO — PDF & Scan** (Bundle ID `com.neverlandplayworks.folio`). Политика конфиденциальности: [`PRIVACY.md`](PRIVACY.md), поддержка: [Issues](https://github.com/sardorcos/folio/issues).
 
-**FOLIO** — приложение для iPhone: объединение PDF, фото и сканы в PDF, распознавание текста (OCR), изменение порядка и поворот страниц, уменьшение размера и отправка готового файла. Принимает файлы из любого приложения через «Поделиться». Всё работает на устройстве, без серверов и сбора данных.
+**FOLIO** — приложение для iPhone и iPad: объединение PDF, фото и сканы в PDF, распознавание текста (OCR), изменение порядка и поворот страниц, уменьшение размера и отправка готового файла. Принимает файлы из любого приложения через «Поделиться». Всё работает на устройстве, без серверов и сбора данных.
 
-Версия 0.6.0 — это 0.4.0 после аудита и исправлений для App Store (0.5.0) плюс OCR и расширение «Поделиться». Полный список изменений: [`CHANGELOG.md`](CHANGELOG.md). Шаги до публикации: [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
+Кандидат 1.0.0 для App Store добавляет поддержку iPad и улучшает первый запуск. OCR и расширение «Поделиться» появились в бета-версии 0.6.0. Полный список изменений: [`CHANGELOG.md`](CHANGELOG.md). Шаги до публикации: [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 
 > **Статус проверки.** Проект собирается в Codemagic (Xcode 26, iOS 26 SDK): приложение и расширение компилируются в Release, 36 unit-тестов проходят. Запуск на iPhone и проверка сканера, OCR и «Поделиться» на устройстве — через TestFlight.
 
@@ -27,7 +27,7 @@
 
 ## Сборка без Mac: Codemagic → TestFlight
 
-Каждый push в `main` собирается в Codemagic и отправляется в TestFlight (`codemagic.yaml`). Разовая настройка Apple Developer, App Store Connect и Codemagic описана в [`CODEMAGIC.md`](CODEMAGIC.md).
+Codemagic проверяет сборку и тесты. Подписанная IPA загружается в App Store Connect отдельным ручным запуском `ios-testflight`. Настройка Apple Developer, App Store Connect и Codemagic описана в [`CODEMAGIC.md`](CODEMAGIC.md).
 
 Перед отправкой в App Store:
 

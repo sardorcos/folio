@@ -397,10 +397,11 @@ enum PDFWorker {
         let bounds = page.bounds(for: .cropBox)
         let quarterTurn = normalizedRotation(page.rotation) % 180 != 0
         let pointSize = quarterTurn ? CGSize(width: bounds.height, height: bounds.width) : bounds.size
-        guard pointSize.width > 0, pointSize.height > 0 else { throw FolioIssue.corruptedPDF }
-        let scale = level.maxPixel / max(pointSize.width, pointSize.height)
-        let pixelSize = CGSize(width: max(1, (pointSize.width * scale).rounded()),
-                               height: max(1, (pointSize.height * scale).rounded()))
+        guard pointSize.width.isFinite, pointSize.height.isFinite,
+              pointSize.width > 0, pointSize.height > 0 else { throw FolioIssue.corruptedPDF }
+        let longestEdge = max(pointSize.width, pointSize.height)
+        let pixelSize = CGSize(width: max(1, (level.maxPixel * (pointSize.width / longestEdge)).rounded()),
+                               height: max(1, (level.maxPixel * (pointSize.height / longestEdge)).rounded()))
         // thumbnail учитывает поворот страницы и сохраняет пропорции.
         let rendered = page.thumbnail(of: pixelSize, for: .cropBox)
         let prepared = try preparedJPEG(from: rendered, maxPixel: level.maxPixel, quality: level.quality)

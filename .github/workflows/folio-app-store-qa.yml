@@ -1,0 +1,71 @@
+name: FOLIO App Store QA
+
+on:
+  push:
+    branches: [codex/folio-app-store]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [iphone, ipad, iphone-medium]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select Xcode and pin the comparison baseline
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.2.app
+          xcodebuild -version
+          xcodebuild -showsdks
+          git worktree add --detach "$RUNNER_TEMP/folio-before" 9247fb951f5b466b323ba34db4f8e2abae83ce1f
+      - name: Capture real Simulator screenshots
+        env:
+          FOLIO_SCREENSHOT_FORMAT: ${{ matrix.format }}
+          FOLIO_SCREENSHOT_CURRENT_ONLY: ${{ matrix.format == 'iphone-medium' && '1' || '0' }}
+        run: |
+          set -o pipefail
+          mkdir -p build/screenshots
+          bash -x scripts/capture_screenshots.sh "$RUNNER_TEMP/folio-before" "$GITHUB_WORKSPACE" build/screenshots \
+            2>&1 | tee build/screenshots/capture.log
+      - name: Upload comparison and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: folio-screenshots-${{ matrix.format }}
+          path: build/screenshots/
+          if-no-files-found: ignore
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate repository and run iOS tests
+        run: |
+          set -o pipefail
+          sudo xcode-select --switch /Applications/Xcode_26.2.app
+          python3 scripts/release_check.py
+          mkdir -p build/ios/test
+          xcodebuild build -project FOLIO.xcodeproj -scheme FOLIO -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO | tee build/ios/test/device-build.log
+          xcodebuild test -project FOLIO.xcodeproj -scheme FOLIO \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.2' \
+            -parallel-testing-enabled NO -resultBundlePath build/ios/test/FOLIOTests.xcresult \
+            CODE_SIGNING_ALLOWED=NO | tee build/ios/test/simulator-test.log
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: folio-ios-tests
+          path: build/ios/test/
+          if-no-files-found: ignore

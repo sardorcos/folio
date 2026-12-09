@@ -3,6 +3,7 @@ import SwiftUI
 struct FolioHomeView: View {
     @ObservedObject var store: FolioStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage("folio.homeGuideDismissed") private var guideDismissed = false
 
     private var columns: [GridItem] {
         let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
@@ -15,14 +16,17 @@ struct FolioHomeView: View {
                 brandHeader
                 introduction
                 mainActions
-                tools
                 if !store.draft.isEmpty { draftCard }
+                if !guideDismissed && store.draft.isEmpty && store.recentDocuments.isEmpty { guide }
+                tools
                 recentFiles
                 privacyLine
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
             .padding(.bottom, 30)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .background(FolioTheme.canvas)
         .toolbar(.hidden, for: .navigationBar)
@@ -32,16 +36,9 @@ struct FolioHomeView: View {
     private var brandHeader: some View {
         HStack(spacing: 11) {
             FolioBrandMark(size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "FOLIO")
-                    .font(.title3.weight(.heavy))
-                    .tracking(0.7)
-                Text("PDF И ДОКУМЕНТЫ")
-                    .font(.caption2.weight(.semibold))
-                    .tracking(1.0)
-                    .foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
+            Text(verbatim: "FOLIO")
+                .font(.title3.weight(.heavy))
+                .tracking(0.7)
             Spacer()
             Button {
                 store.tab = .settings
@@ -58,12 +55,12 @@ struct FolioHomeView: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 11) {
-            Text("PDF, фото и сканы.\nВсё в одном приложении.")
+            Text("Соберите PDF из файлов, фото и сканов")
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text("Объединяйте файлы, меняйте порядок страниц, уменьшайте размер и отправляйте готовый PDF.")
+            Text("Меняйте порядок страниц, уменьшайте размер и сохраняйте готовый документ.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -72,10 +69,12 @@ struct FolioHomeView: View {
     }
 
     private var mainActions: some View {
-        // На крупном шрифте кнопки встают друг под другом, а не обрезаются.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { addButton; scanButton }
-            VStack(spacing: 10) { addButton; scanButton }
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            addButton
+            scanButton
         }
     }
 
@@ -84,7 +83,6 @@ struct FolioHomeView: View {
             store.startTask(.documents)
         } label: {
             Label("Добавить файлы", systemImage: "plus")
-                .lineLimit(1)
         }
         .buttonStyle(FolioPrimaryButtonStyle())
         .accessibilityIdentifier("folio.addFiles")
@@ -95,7 +93,6 @@ struct FolioHomeView: View {
             store.startTask(.scan)
         } label: {
             Label("Сканировать", systemImage: "viewfinder")
-                .lineLimit(1)
         }
         .buttonStyle(FolioSecondaryButtonStyle())
         .accessibilityIdentifier("folio.scan")
@@ -158,19 +155,13 @@ struct FolioHomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             FolioSectionHeader(title: "Недавние", trailing: "Все файлы") { store.tab = .files }
             if store.recentDocuments.isEmpty {
-                VStack(spacing: 12) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 7) { steps(separator: true) }
-                        VStack(alignment: .leading, spacing: 8) { steps(separator: false) }
-                    }
-                    Text("Здесь появятся ваши готовые документы")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(19)
-                .frame(maxWidth: .infinity)
-                .background(FolioTheme.card, in: RoundedRectangle(cornerRadius: FolioTheme.corner))
+                Text("Здесь появятся ваши готовые документы")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(19)
+                    .frame(maxWidth: .infinity)
+                    .background(FolioTheme.card, in: RoundedRectangle(cornerRadius: FolioTheme.corner))
             } else {
                 VStack(spacing: 0) {
                     ForEach(store.recentDocuments) { document in
@@ -187,32 +178,23 @@ struct FolioHomeView: View {
         }
     }
 
-    @ViewBuilder
-    private func steps(separator: Bool) -> some View {
-        smallStep("1", "Файлы")
-        if separator { chevron }
-        smallStep("2", "Страницы")
-        if separator { chevron }
-        smallStep("3", "PDF")
-    }
-
-    private var chevron: some View {
-        Image(systemName: "chevron.right").foregroundStyle(.tertiary).accessibilityHidden(true)
-    }
-
-    private func smallStep(_ number: String, _ name: LocalizedStringKey) -> some View {
-        HStack(spacing: 5) {
-            Text(verbatim: number)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(FolioTheme.blue)
-                .frame(minWidth: 20, minHeight: 20)
-                .background(FolioTheme.blueSoft, in: Circle())
-            Text(name).font(.caption.weight(.medium))
+    private var guide: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FolioInlineMessage(
+                symbol: "lightbulb",
+                title: "Ваш первый PDF",
+                subtitle: "Добавьте файлы или сделайте скан. Затем расположите страницы в нужном порядке и нажмите «Создать PDF»."
+            )
+            Button("Скрыть подсказку") { guideDismissed = true }
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(FolioQuietButtonStyle())
+                .padding(.horizontal, 16)
         }
+        .background(FolioTheme.card, in: RoundedRectangle(cornerRadius: FolioTheme.corner))
     }
 
     private var privacyLine: some View {
-        Label("Документы обрабатываются только на вашем iPhone", systemImage: "lock.shield")
+        Label("Документы обрабатываются на устройстве", systemImage: "lock.shield")
             .font(.caption)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)

@@ -1,5 +1,15 @@
 # Изменения
 
+## 1.0.0 (16) — подготовка к App Store
+
+**Что нового**
+
+FOLIO теперь работает на iPad. На главной появилась подсказка, которая помогает собрать первый PDF. Кнопки и настройки экспорта удобнее читать при крупном шрифте, а основные действия контрастнее в тёмной теме. Улучшена обработка прерванного импорта через «Поделиться» и отказа в доступе к камере.
+
+**What’s New**
+
+FOLIO now runs on iPad. A tip on the home screen helps you create your first PDF. Buttons and export settings adapt better to larger text, and primary actions have higher contrast in Dark Mode. This update also improves handling of cancelled Share imports and denied camera access. The app interface is in Russian.
+
 ## 0.6.0 — OCR и расширение «Поделиться»
 
 ### Распознавание текста (OCR)

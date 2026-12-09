@@ -341,9 +341,24 @@ struct FolioPageCard: View {
 
 struct FolioProgressStrip: View {
     let active: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let titles: [LocalizedStringKey] = ["Страницы", "Настройки", "Готово"]
 
     var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Шаг \(active + 1) из \(titles.count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(titles[active]).font(.headline)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            compactSteps
+        }
+    }
+
+    private var compactSteps: some View {
         HStack(spacing: 6) {
             ForEach(titles.indices, id: \.self) { index in
                 HStack(spacing: 5) {

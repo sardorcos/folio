@@ -16,6 +16,7 @@ definitions:
                 if d["name"].startswith("iPhone") and d.get("isAvailable", True):
                     print(d["udid"]); sys.exit()
         ')
+        : "${DEVICE_ID:?Подходящий симулятор iPhone не найден}"
         echo "Симулятор: $DEVICE_ID"
         mkdir -p build/ios/test
         xcodebuild test \
@@ -27,13 +28,13 @@ definitions:
       test_report: build/ios/test/results.xml
 
 workflows:
-  # Проверка без подписи и ключей Apple: компиляция всех targets и unit-тесты. Запускается на любой ветке.
+  # Проверка без подписи и ключей Apple: компиляция всех targets и unit-тесты. Для ветки codex/folio-app-store используется GitHub Actions.
   ios-ci:
     name: FOLIO — сборка и тесты
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
-      xcode: latest
+      xcode: "26.2"
       vars:
         XCODE_PROJECT: FOLIO.xcodeproj
         XCODE_SCHEME: FOLIO
@@ -44,6 +45,9 @@ workflows:
       branch_patterns:
         - pattern: "*"
           include: true
+        - pattern: codex/folio-app-store
+          include: false
+          source: true
       cancel_previous_builds: true
     scripts:
       - name: Проверка структуры проекта
@@ -70,11 +74,10 @@ workflows:
     integrations:
       app_store_connect: monetniy-mir-asc
     environment:
-      xcode: latest
-      groups:
-        # CERTIFICATE_PRIVATE_KEY — общий закрытый ключ сертификата Apple Distribution
-        # (одинаковый в приложениях folio, zikr, ulash, codevia).
-        - shared_signing
+      xcode: "26.2"
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.neverlandplayworks.folio
       vars:
         XCODE_PROJECT: FOLIO.xcodeproj
         XCODE_SCHEME: FOLIO
@@ -83,7 +86,7 @@ workflows:
       - name: Проверка структуры проекта
         script: python3 scripts/release_check.py
 
-      - name: TestFlight — приложение и внутренние тестировщики
+      - name: Найти существующее приложение в App Store Connect
         script: |
           set -euo pipefail
           BUNDLE_ID=$(grep -m1 -oE 'FOLIO_APP_BUNDLE_ID = [^;]+' "$XCODE_PROJECT/project.pbxproj" | awk '{print $3}')
@@ -103,31 +106,28 @@ workflows:
           perl -pi -e "s/\"\\\$\(FOLIO_APP_BUNDLE_ID\)\.share\"/$BUNDLE_ID.share/g; s/\"\\\$\(FOLIO_APP_BUNDLE_ID\)\.tests\"/$BUNDLE_ID.tests/g; s/\"\\\$\(FOLIO_APP_BUNDLE_ID\)\"/$BUNDLE_ID/g" "$PBX"
           grep -n "PRODUCT_BUNDLE_IDENTIFIER" "$PBX"
 
-          LATEST=0
-          if [ -n "${APP_STORE_APPLE_ID:-}" ]; then
-            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          MIN_BUILD=$(awk '/CURRENT_PROJECT_VERSION = [0-9]+;/ {gsub(/;/, "", $3); print $3; exit}' "$PBX")
+          VERSION=$(awk '/MARKETING_VERSION = [0-9]+\.[0-9]+\.[0-9]+;/ {gsub(/;/, "", $3); print $3; exit}' "$PBX")
+          : "${MIN_BUILD:?Номер сборки проекта не найден}"
+          : "${VERSION:?Версия приложения не найдена}"
+          : "${APP_STORE_APPLE_ID:?Приложение App Store Connect не найдено}"
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" \
+            --platform IOS --pre-release-version "$VERSION")
+          LATEST=${LATEST:-0}
+          if [[ ! "$LATEST" =~ ^[0-9]+$ ]]; then
+            echo "App Store Connect не вернул целочисленный номер сборки." >&2
+            exit 1
           fi
-          if [ "$LATEST" -gt 0 ] 2>/dev/null; then
-            NEW_BUILD=$((LATEST + 1))
-          else
-            NEW_BUILD=$((BUILD_NUMBER + 6))
-          fi
-          echo "Номер сборки: $NEW_BUILD"
+          NEW_BUILD=$((10#$LATEST + 1))
+          if (( NEW_BUILD < MIN_BUILD )); then NEW_BUILD=$MIN_BUILD; fi
+          echo "Версия и номер сборки: $VERSION ($NEW_BUILD)"
           perl -pi -e "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $NEW_BUILD;/g" "$PBX"
 
 
       - *unit_tests
 
-      - name: Подпись (общий сертификат Distribution и профили App Store)
-        script: |
-          set -euo pipefail
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE --create --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
-          app-store-connect fetch-signing-files "$BUNDLE_ID.share" \
-            --type IOS_APP_STORE --create --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
-          keychain add-certificates
-          xcode-project use-profiles
+      - name: Применить профили App Store для приложения и расширения
+        script: xcode-project use-profiles --project "$XCODE_PROJECT"
 
       - name: Сборка IPA
         script: |
@@ -144,7 +144,6 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        # Внутренняя группа «FOLIO Internal» получает каждую сборку автоматически после обработки.
-        # Отправка на бета-ревью (внешнее тестирование) требует заполненной Beta App Information
-        # в App Store Connect → TestFlight → Test Information; после этого можно включить true.
+        # Загружает IPA. Доступ определяют существующие настройки TestFlight.
         submit_to_testflight: false
+        submit_to_app_store: false

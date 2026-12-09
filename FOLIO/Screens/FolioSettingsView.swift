@@ -8,7 +8,7 @@ struct FolioSettingsView: View {
         List {
             Section {
                 FolioInlineMessage(symbol: "lock.shield.fill",
-                                   title: "Документы остаются на iPhone",
+                                   title: "Документы остаются на устройстве",
                                    subtitle: "FOLIO не отправляет файлы на серверы и не собирает данные. Всё хранится внутри приложения.")
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -21,7 +21,7 @@ struct FolioSettingsView: View {
             } header: {
                 Text("Распознавание текста (OCR)")
             } footer: {
-                Text("Текст на фото и сканах распознаётся прямо на iPhone: по нему можно искать в «Файлах», его можно выделить и скопировать в готовом PDF. Языки: русский и английский.")
+                Text("Текст на фото и сканах распознаётся на устройстве. Его можно искать в библиотеке FOLIO, выделять и копировать в готовом PDF. Языки: русский и английский.")
             }
 
             Section("Хранилище") {

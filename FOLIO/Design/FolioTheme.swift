@@ -6,8 +6,8 @@ import UIKit
 enum FolioTheme {
     /// Акцент для текста, иконок и ссылок. Светлая: #2952E6, тёмная: #7F9CFF.
     static let blue = dynamic(light: 0x2952E6, dark: 0x7F9CFF)
-    /// Заливка главных кнопок под белым текстом. Тёмная: #4169F0 (контраст с белым 4.7:1).
-    static let fill = dynamic(light: 0x2952E6, dark: 0x4169F0)
+    /// Заливка главных кнопок под белым текстом.
+    static let fill = dynamic(light: 0x2952E6, dark: 0x3154D8)
     /// Мягкий фон для вторичных кнопок и плашек.
     static let blueSoft = dynamic(light: 0xEAF0FF, dark: 0x1F2B4D)
     static let green = dynamic(light: 0x0E7A56, dark: 0x30D18C)
@@ -59,9 +59,9 @@ private struct FolioButtonBody: View {
             .font(prominent ? .headline : .subheadline.weight(.semibold))
             .multilineTextAlignment(.center)
             .foregroundStyle(foreground)
-            .frame(maxWidth: .infinity, minHeight: minHeight)
             .padding(.horizontal, 14)
-            .padding(.vertical, 4)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: max(44, minHeight))
             .background(background, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.975 : 1)
@@ -83,7 +83,7 @@ private struct FolioButtonBody: View {
 struct FolioQuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .frame(minHeight: 44)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.7 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
@@ -110,14 +110,18 @@ struct FolioSectionHeader: View {
     let title: LocalizedStringKey
     var trailing: LocalizedStringKey? = nil
     var action: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        return layout {
             Text(title)
                 .font(.title3.weight(.bold))
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
             if let trailing, let action {
                 Button(trailing, action: action)
                     .font(.subheadline.weight(.semibold))
@@ -141,7 +145,7 @@ struct FolioToolTile: View {
                 Image(systemName: symbol)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(FolioTheme.blue)
-                    .frame(width: iconSize, height: iconSize)
+                    .frame(width: min(iconSize, 60), height: min(iconSize, 60))
                     .background(FolioTheme.blueSoft, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
